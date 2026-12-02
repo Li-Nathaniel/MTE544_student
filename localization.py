@@ -36,6 +36,11 @@ class localization(Node):
         
         self.loc_logger=Logger( loggerName , loggerHeaders)
         self.pose=None
+
+        # Time of the previous Kalman update, in the message-stamp (sim) clock, seconds.
+        # Using the message stamps instead of time.time() keeps dt correct when the
+        # simulator runs slower or faster than real time.
+        self.timelast=None
         
         if type==rawSensors:
             self.initRawSensors();
@@ -43,10 +48,8 @@ class localization(Node):
             self.initKalmanfilter()
             self.kalmanInitialized = False
         else:
-            print("We don't have this type for localization", sys.stderr)
+            print("We don't have this type for localization", file=sys.stderr)
             return            
-    
-        self.timelast=time.time()
     
     def initRawSensors(self):
         self.create_subscription(odom, "/odom", self.odom_callback, qos_profile=odom_qos)
@@ -62,6 +65,9 @@ class localization(Node):
         
     
     def fusion_callback(self, odom_msg: odom, imu_msg: Imu):
+
+        # message time in seconds (sim time when running in Gazebo)
+        t = Time.from_msg(odom_msg.header.stamp).nanoseconds / 1e9
 
         if not self.kalmanInitialized:
             x=np.array([odom_msg.pose.pose.position.x,
@@ -80,11 +86,15 @@ class localization(Node):
             self.kf=kalman_filter(P,Q,R, x)
             
             self.kalmanInitialized = True
+            self.timelast = t       # first update gets dt = 0
 
         
-        dt = time.time() - self.timelast
+        dt = t - self.timelast
+        self.timelast = t
 
-        self.timelast=time.time()
+        # guard against a simulation reset (time going backwards)
+        if dt < 0:
+            dt = 0.0
 
 
         z=np.array([odom_msg.twist.twist.linear.x,
@@ -130,7 +140,7 @@ if __name__=="__main__":
     
     init()
     
-    LOCALIZER=localization()
+    LOCALIZER=localization(kalmanFilter)
     
     
     spin(LOCALIZER)

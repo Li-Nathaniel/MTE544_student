@@ -1,4 +1,4 @@
-
+import numpy as np
 
 import sys
 
@@ -83,8 +83,12 @@ class decision_maker(Node):
             print("waiting for odom msgs ....")
             return
         
-        self.goal=self.planner.plan([self.localizer.getPose()[0], self.localizer.getPose()[1]],
-                                     [msg.pose.position.x, msg.pose.position.y])
+        self.goal = self.planner.plan([self.localizer.getPose()[0], self.localizer.getPose()[1]],
+                              [msg.pose.position.x, msg.pose.position.y])
+
+        if isinstance(self.goal, list):
+            np.savetxt("designed_path.csv", np.array(self.goal), delimiter=",",
+                    header="x,y", comments="")
 
     
     def timerCallback(self):

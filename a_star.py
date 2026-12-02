@@ -65,7 +65,7 @@ def search(maze, start, end):
     # TODO PART 4 Create start and end node with initized values for g, h and f
     # Use None as parent if not defined
     # Heuristic selection: "euclidean" or "manhattan"
-    heuristic_type = "euclidean"
+    heuristic_type = "manhattan"
 
     def heuristic(pos, goal):
         dx = abs(pos[0] - goal[0])
